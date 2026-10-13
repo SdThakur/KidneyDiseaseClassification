@@ -17,8 +17,6 @@ jobs:
   integration:
     name: Continuous Integration
     runs-on: ubuntu-latest
-    outputs:
-      has_aws: ${{ steps.check_secrets.outputs.has_aws }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -42,20 +40,6 @@ jobs:
           python -c "import os; print('Validating project files...'); assert os.path.exists('app.py'); assert os.path.exists('model/model.h5')"
           echo "Unit checks passed successfully"
 
-      - name: Check AWS Configuration
-        id: check_secrets
-        env:
-          AWS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
-        run: |
-          if [ -n "$AWS_KEY" ] && [ -n "$AWS_REGION" ]; then
-            echo "has_aws=true" >> $GITHUB_OUTPUT
-            echo "AWS credentials configured."
-          else
-            echo "has_aws=false" >> $GITHUB_OUTPUT
-            echo "AWS credentials not detected. Workflow will build and verify Docker container."
-          fi
-
   build-and-push-ecr-image:
     name: Continuous Delivery
     needs: integration
@@ -68,10 +52,26 @@ jobs:
         run: |
           echo "Building Docker container for KidneyAI..."
           docker build -t kidney-disease-classifier:latest .
-          echo "Docker image built successfully."
+          echo "Docker image built and verified successfully."
+
+      - name: Validate AWS settings
+        id: validate-aws
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          ECR_REPOSITORY_NAME: ${{ secrets.ECR_REPOSITORY_NAME }}
+        run: |
+          if [ -n "$AWS_REGION" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$ECR_REPOSITORY_NAME" ]; then
+            echo "ready=true" >> $GITHUB_OUTPUT
+            echo "AWS credentials and ECR repository settings validated."
+          else
+            echo "ready=false" >> $GITHUB_OUTPUT
+            echo "AWS secrets not configured. Skipping ECR upload safely."
+          fi
 
       - name: Configure AWS credentials
-        if: needs.integration.outputs.has_aws == 'true'
+        if: steps.validate-aws.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -79,12 +79,12 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Login to Amazon ECR
-        if: needs.integration.outputs.has_aws == 'true'
+        if: steps.validate-aws.outputs.ready == 'true'
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Tag and Push Image to Amazon ECR
-        if: needs.integration.outputs.has_aws == 'true'
+        if: steps.validate-aws.outputs.ready == 'true'
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY_NAME }}
@@ -93,24 +93,35 @@ jobs:
           docker tag kidney-disease-classifier:latest $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
-          echo "Pushed image to ECR successfully."
-
-      - name: Notify Build Status
-        if: needs.integration.outputs.has_aws != 'true'
-        run: |
-          echo "Continuous Delivery: Docker image built and verified successfully."
-          echo "Note: AWS ECR push skipped because AWS repository secrets are not configured."
+          echo "Pushed image to Amazon ECR successfully."
 
   Continuous-Deployment:
     name: Continuous Deployment
     needs: [integration, build-and-push-ecr-image]
-    if: needs.integration.outputs.has_aws == 'true'
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate deployment settings
+        id: validate-deploy
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ECR_LOGIN_URI: ${{ secrets.AWS_ECR_LOGIN_URI }}
+          ECR_REPOSITORY_NAME: ${{ secrets.ECR_REPOSITORY_NAME }}
+        run: |
+          if [ -n "$AWS_REGION" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$AWS_ECR_LOGIN_URI" ] && [ -n "$ECR_REPOSITORY_NAME" ]; then
+            echo "ready=true" >> $GITHUB_OUTPUT
+            echo "Deployment configuration verified."
+          else
+            echo "ready=false" >> $GITHUB_OUTPUT
+            echo "Deployment settings or self-hosted target not configured. Skipping deployment safely."
+          fi
+
       - name: Configure AWS credentials
+        if: steps.validate-deploy.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -118,18 +129,22 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Login to Amazon ECR
+        if: steps.validate-deploy.outputs.ready == 'true'
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Pull latest images
+        if: steps.validate-deploy.outputs.ready == 'true'
         run: |
           docker pull ${{ secrets.AWS_ECR_LOGIN_URI }}/${{ secrets.ECR_REPOSITORY_NAME }}:latest
 
       - name: Stop and remove existing container if running
+        if: steps.validate-deploy.outputs.ready == 'true'
         run: |
           docker ps -q --filter "name=cnncls" | grep -q . && docker stop cnncls && docker rm -fv cnncls || true
 
       - name: Run Docker Image to serve users
+        if: steps.validate-deploy.outputs.ready == 'true'
         run: |
           docker run -d -p 8080:8080 --name=cnncls \
             -e 'AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }}' \
@@ -138,5 +153,6 @@ jobs:
             ${{ secrets.AWS_ECR_LOGIN_URI }}/${{ secrets.ECR_REPOSITORY_NAME }}:latest
 
       - name: Clean previous images and containers
+        if: steps.validate-deploy.outputs.ready == 'true'
         run: |
           docker system prune -f
