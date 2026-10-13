@@ -1,9 +1,19 @@
-FROM python:3.8-slim-buster
+FROM python:3.10-slim
 
-RUN apt update -y && apt install awscli -y
 WORKDIR /app
 
+# Install system dependencies with active Debian Bookworm mirrors
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
 COPY . /app
-RUN pip install -r requirements.txt
+
+EXPOSE 8080
 
 CMD ["python3", "app.py"]
