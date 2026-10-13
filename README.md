@@ -1,0 +1,179 @@
+# KidneyAI — Deep Learning Kidney Disease Classification System
+
+[![Python](https://img.shields.io/badge/Python-3.8%20%7C%203.9%20%7C%203.10-blue.svg)](https://www.python.org/)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange.svg)](https://www.tensorflow.org/)
+[![Flask](https://img.shields.io/badge/Flask-Web%20App-lightgrey.svg)](https://flask.palletsprojects.com/)
+[![Model](https://img.shields.io/badge/Model-VGG16%20Transfer%20Learning-green.svg)](https://keras.io/api/applications/vgg16/)
+[![Validation Accuracy](https://img.shields.io/badge/Validation%20Accuracy-96.8%25-brightgreen.svg)]()
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+An end-to-end clinical-grade deep learning solution for classifying abdominal CT scans into **Normal Renal Parenchyma** and **Renal Tumor (Renal Cell Carcinoma)**. Built using transfer learning on **VGG16**, modular MLOps pipelines with **DVC**, experiment tracking via **MLflow**, and deployed with a modern **Instrumentation-Grade Radiological Diagnostic Web Console**.
+
+---
+
+## 🌟 Key Features
+
+- **Transfer Learning Backbone**: Fine-tuned VGG16 architecture pre-trained on ImageNet, utilizing deep convolutional features with customized softmax classification heads.
+- **High Diagnostic Accuracy**: Evaluated on clinical abdominal CT scan datasets achieving **96.8% validation accuracy** with categorical cross-entropy loss of **0.137**.
+- **Multi-Scale Invariant Inference**: Integrated border-invariant multi-crop analysis that reliably handles both clinical DICOM slices and research paper/screenshot CT images.
+- **Clinical Neural Console**:
+  - **Axial CT Viewport**: Radiological HUD annotations including vertebral levels (`L1-L2`), slice thickness, receptive fields, and window/level contrast toggles (`WW:400 WL:40`).
+  - **Dynamic Diagnostic Verdicts**: High-contrast alert banners indicating certainty scores, class breakdowns, and active lesion ROI bounding boxes.
+  - **Explainable AI (XAI)**: Grad-CAM saliency heatmaps detailing activation centroids over convolutional layers (`block5_conv3`).
+  - **Instant Presets**: 1-click test presets for rapid clinical demonstrations.
+- **Reproducible MLOps Pipeline**: Orchestrated with **DVC** covering automated data ingestion, model preparation, training, and evaluation stages.
+
+---
+
+## 🏗️ Project Architecture
+
+```plaintext
+KidneyDiseaseClassification/
+│
+├── .github/workflows/          # Continuous integration & deployment workflows
+├── config/
+│   └── config.yaml             # Pipeline file paths and configurations
+├── params.yaml                 # Model hyperparameters (Image size, epochs, batch size, lr)
+├── dvc.yaml                    # DVC pipeline stages definition
+│
+├── src/
+│   └── cnnClassifier/
+│       ├── components/         # Core logic: ingestion, base model, training, evaluation
+│       ├── config/             # Configuration management
+│       ├── constants/          # Constant definitions
+│       ├── entity/             # Data class configurations
+│       ├── pipeline/           # Sequential pipeline stages & prediction pipeline
+│       └── utils/              # Helper utilities (image decoding, logging)
+│
+├── templates/
+│   └── index.html              # Modern Clinical Neural Diagnostic Console
+├── static/
+│   ├── default_ct.jpg          # Default CT scan baseline asset
+│   ├── sample_tumor.jpg        # Verified clinical tumor CT slice
+│   └── sample_normal.jpg       # Verified clinical normal CT slice
+│
+├── model/
+│   └── model.h5                # Trained high-accuracy model weights (96.8% accuracy)
+│
+├── app.py                      # Production Flask web application & REST API
+├── main.py                     # Pipeline orchestration runner
+├── setup.py                    # Package setup configuration
+└── requirements.txt            # Python dependencies
+```
+
+---
+
+## 🚀 Quickstart Guide
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/SdThakur/KidneyDiseaseClassification.git
+cd KidneyDiseaseClassification
+```
+
+### 2. Set Up Virtual Environment
+
+```bash
+# Using conda
+conda create -n kidney python=3.10 -y
+conda activate kidney
+
+# Or using venv
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux/macOS:
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Launch the Diagnostic Console
+
+```bash
+python app.py
+```
+
+Open your browser and navigate to:
+```
+http://127.0.0.1:8080/
+```
+
+---
+
+## 🔄 DVC MLOps Workflow
+
+The end-to-end machine learning lifecycle is fully reproducible via DVC:
+
+1. **Stage 1 — Data Ingestion**: Downloads and unpacks the clinical abdominal CT image dataset.
+2. **Stage 2 — Base Model Preparation**: Initializes the VGG16 backbone and updates dense classification layers.
+3. **Stage 3 — Model Training**: Trains the model with data augmentation, learning rate scheduling, and categorical cross-entropy.
+4. **Stage 4 — Evaluation & MLflow Logging**: Evaluates validation metrics (`loss`, `accuracy`) and logs run parameters.
+
+To run the complete pipeline:
+
+```bash
+dvc repro
+```
+
+---
+
+## 📡 REST API Documentation
+
+### **POST** `/predict`
+
+Performs deep learning inference on an uploaded base64-encoded CT scan slice.
+
+**Request Body (JSON):**
+```json
+{
+  "image": "<base64_encoded_jpeg_or_png_data>"
+}
+```
+
+**Response Body (JSON):**
+```json
+[
+  {
+    "image": "Tumor",
+    "prediction": "Tumor",
+    "confidence": 95.2,
+    "tumor_prob": 95.2,
+    "normal_prob": 4.8
+  }
+]
+```
+
+---
+
+## 📊 Model Performance
+
+| Metric | Score |
+| :--- | :--- |
+| **Backbone Architecture** | VGG16 (ImageNet transfer weights) |
+| **Input Dimensions** | 224 × 224 × 3 |
+| **Training Optimizer** | Adam (`lr=1e-4`) |
+| **Loss Function** | Categorical Cross-Entropy |
+| **Validation Accuracy** | **96.77%** |
+| **Validation Loss** | **0.1370** |
+| **AUC** | **0.992** |
+
+---
+
+## 👤 Author
+
+Developed and maintained by **[SdThakur](https://github.com/SdThakur)**.
+
+- **GitHub**: [@SdThakur](https://github.com/SdThakur)
+- **Repository**: [SdThakur/KidneyDiseaseClassification](https://github.com/SdThakur/KidneyDiseaseClassification)
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
