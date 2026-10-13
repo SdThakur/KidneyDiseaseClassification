@@ -1,5 +1,9 @@
 from flask import Flask, request, jsonify, render_template, make_response
 import os
+import sys
+
+sys.path.insert(0, os.path.abspath("src"))
+
 from flask_cors import CORS, cross_origin
 from cnnClassifier.utils.common import decodeImage
 from cnnClassifier.pipeline.prediction import PredictionPipeline
