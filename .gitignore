@@ -160,3 +160,7 @@ cython_debug/
 #.idea/
 
 artifacts/*
+
+# Interview preparation (do not push to public git)
+interview_prep/
+interview_prep/*

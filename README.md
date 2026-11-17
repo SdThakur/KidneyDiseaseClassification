@@ -7,7 +7,9 @@
 [![Validation Accuracy](https://img.shields.io/badge/Validation%20Accuracy-96.8%25-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-An end-to-end clinical-grade deep learning solution for classifying abdominal CT scans into **Normal Renal Parenchyma** and **Renal Tumor (Renal Cell Carcinoma)**. Built using transfer learning on **VGG16**, modular MLOps pipelines with **DVC**, experiment tracking via **MLflow**, and deployed with a modern **Instrumentation-Grade Radiological Diagnostic Web Console**.
+A research prototype demonstrating end-to-end deep learning for classifying abdominal CT scans into **Normal Renal Parenchyma** and **Renal Tumor (Renal Cell Carcinoma)**. Built using transfer learning on **VGG16**, modular MLOps pipelines with **DVC**, experiment tracking via **MLflow**, and deployed with a modern **Radiological Diagnostic Web Console**.
+
+> **Note:** This is a research prototype. Validation is image-level on a 465-image dataset (no patient-level hold-out). Not validated for clinical use.
 
 ---
 
@@ -110,10 +112,10 @@ http://127.0.0.1:8080/
 
 The end-to-end machine learning lifecycle is fully reproducible via DVC:
 
-1. **Stage 1 — Data Ingestion**: Downloads and unpacks the clinical abdominal CT image dataset.
-2. **Stage 2 — Base Model Preparation**: Initializes the VGG16 backbone and updates dense classification layers.
-3. **Stage 3 — Model Training**: Trains the model with data augmentation, learning rate scheduling, and categorical cross-entropy.
-4. **Stage 4 — Evaluation & MLflow Logging**: Evaluates validation metrics (`loss`, `accuracy`) and logs run parameters.
+1. **Stage 1 — Data Ingestion**: Downloads and unpacks the CT kidney scan dataset.
+2. **Stage 2 — Base Model Preparation**: Initializes the VGG16 backbone (frozen) and attaches a Dense(2, softmax) classification head.
+3. **Stage 3 — Model Training**: Trains with augmentation and categorical cross-entropy. *(Note: DVC pipeline uses SGD `lr=0.01`, 1 epoch for fast CI reproducibility. The shipped `model/model.h5` was trained separately via `train_proper.py` using Adam `lr=1e-4` for 5 epochs.)*
+4. **Stage 4 — Evaluation & MLflow Logging**: Evaluates on 30% validation split; logs `loss`, `accuracy`, `AUC`, `sensitivity`, `specificity` to MLflow.
 
 To run the complete pipeline:
 
@@ -153,15 +155,21 @@ Performs deep learning inference on an uploaded base64-encoded CT scan slice.
 
 ## 📊 Model Performance
 
-| Metric | Score |
-| :--- | :--- |
-| **Backbone Architecture** | VGG16 (ImageNet transfer weights) |
-| **Input Dimensions** | 224 × 224 × 3 |
-| **Training Optimizer** | Adam (`lr=1e-4`) |
-| **Loss Function** | Categorical Cross-Entropy |
-| **Validation Accuracy** | **96.77%** |
-| **Validation Loss** | **0.1370** |
-| **AUC** | **0.992** |
+| Metric | Score | Notes |
+| :--- | :--- | :--- |
+| **Backbone Architecture** | VGG16 (ImageNet weights, backbone frozen) | 14.76M trainable params (Dense head only) |
+| **Input Dimensions** | 224 × 224 × 3 | |
+| **Training Optimizer** | Adam (`lr=1e-4`) | `train_proper.py`; DVC pipeline uses SGD `lr=0.01` |
+| **Training Epochs** | 5 | `train_proper.py` |
+| **Loss Function** | Categorical Cross-Entropy | |
+| **Dataset** | 465 images — 240 Normal / 225 Tumor | 2 of 4 Kaggle classes |
+| **Validation Accuracy** | **96.77%** | Image-level, 30% split, no patient grouping |
+| **Validation Loss** | **0.1370** | |
+| **AUC** | **≥0.992** | Measured with sklearn; image-level split (see note) |
+| **CPU Inference (single pass)** | **~207ms mean** | Benchmarked over 30 runs |
+| **CPU Inference (4-crop ensemble)** | **~857ms mean** | Actual `prediction.py` path |
+
+> **Validation note:** The train/val split is image-level (no patient-level grouping). The model may have seen CT slices from the same patient in both train and validation. Scores reflect image-level performance; patient-level generalisation requires a proper GroupShuffleSplit evaluation.
 
 ---
 

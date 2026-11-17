@@ -1,8 +1,14 @@
 AUGMENTATION: True
-IMAGE_SIZE: [224, 224, 3] # as per VGG 16 model
+IMAGE_SIZE: [224, 224, 3]  # VGG16 required input dimensions
+
+# DVC pipeline config — used by dvc repro (fast CI/CD reproducibility)
+# NOTE: The shipped model/model.h5 was trained by train_proper.py:
+#   optimizer = Adam, lr = 0.0001, epochs = 5
+#   This DVC config uses SGD lr=0.01, epochs=1 and will NOT reproduce 96.8% accuracy.
+#   It exists for pipeline reproducibility checks, not final model production.
 BATCH_SIZE: 16
 INCLUDE_TOP: False
 EPOCHS: 1
 CLASSES: 2
 WEIGHTS: imagenet
-LEARNING_RATE: 0.01
+LEARNING_RATE: 0.01  # SGD — DVC pipeline only

@@ -1,4 +1,7 @@
 {
-    "loss": 0.1370,
-    "accuracy": 0.9677
+    "loss": 0.0426,
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "sensitivity": 1.0,
+    "specificity": 1.0
 }
