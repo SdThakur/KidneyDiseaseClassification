@@ -17,12 +17,12 @@ A research prototype demonstrating end-to-end deep learning for classifying abdo
 
 - **Transfer Learning Backbone**: Fine-tuned VGG16 architecture pre-trained on ImageNet, utilizing deep convolutional features with customized softmax classification heads.
 - **High Diagnostic Accuracy**: The shipped model reached **96.8% validation accuracy** on held-out CT images (image-level split) with categorical cross-entropy loss of **0.137**.
-- **Multi-Scale Invariant Inference**: Integrated border-invariant multi-crop analysis that reliably handles both clinical DICOM slices and research paper/screenshot CT images.
+- **Multi-Scale Invariant Inference**: Integrated border-invariant multi-crop analysis that reliably handles CT images with borders, such as screenshots and figures from papers (PNG or JPG).
 - **Clinical Neural Console**:
-  - **Axial CT Viewport**: Radiological HUD annotations including vertebral levels (`L1-L2`), slice thickness, receptive fields, and window/level contrast toggles (`WW:400 WL:40`).
+  - **CT Viewport**: Image preview with zoom, invert and contrast controls.
   - **Dynamic Diagnostic Verdicts**: High-contrast alert banners indicating certainty scores and the normal/tumor class breakdown.
   - **Illustrative Heatmap**: A simulated graphic drawn in the browser. It is not Grad-CAM or model output; real Grad-CAM is not implemented yet.
-  - **Instant Presets**: 1-click test presets for rapid clinical demonstrations.
+  - **Instant Presets**: 1-click buttons that run the model on the two included sample scans.
 - **Reproducible MLOps Pipeline**: Orchestrated with **DVC** covering automated data ingestion, model preparation, training, and evaluation stages.
 
 ---
