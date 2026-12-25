@@ -199,30 +199,6 @@
               <!-- Active Scan Image (or placeholder CT) -->
               <img id="viewportImg" alt="Axial CT Kidney Scan Slice" class="w-full h-full object-cover transition-all duration-200 filter contrast-125 brightness-95" src="/static/default_ct.jpg" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22><rect width=%22512%22 height=%22512%22 fill=%22%23040c17%22/><circle cx=%22256%22 cy=%22256%22 r=%22180%22 fill=%22none%22 stroke=%22%231a334d%22 stroke-width=%2214%22/><ellipse cx=%22190%22 cy=%22256%22 rx=%2260%22 ry=%2290%22 fill=%22%2312283f%22 stroke=%22%232b5075%22 stroke-width=%226%22/><ellipse cx=%22322%22 cy=%22256%22 rx=%2260%22 ry=%2290%22 fill=%22%2312283f%22 stroke=%22%232b5075%22 stroke-width=%226%22/><circle cx=%22330%22 cy=%22280%22 r=%2225%22 fill=%22%232a486c%22 stroke=%22%2300c2ff%22 stroke-width=%223%22 stroke-dasharray=%224 4%22/><text x=%22256%22 y=%22262%22 fill=%22%235b7f9d%22 font-family=%22monospace%22 font-size=%2215%22 text-anchor=%22middle%22>KIDNEY CT SCAN READY</text></svg>'" />
 
-              <!-- Interactive ROI Bounding Box Overlay (Dynamically shown or alerted on Tumor) -->
-              <div id="roiOverlay" class="hidden absolute right-[18%] top-[30%] w-36 h-32 border-2 border-dashed border-error rounded bg-error/15 pointer-events-none flex flex-col justify-between p-1.5 shadow-[0_0_20px_rgba(239,68,68,0.6)] animate-pulse z-10">
-                <div class="flex items-center justify-between text-[10px] font-mono text-error bg-surface-container-lowest/90 px-1.5 py-0.5 rounded font-bold">
-                  <span>ROI #01 [LESION]</span>
-                  <span id="roiConfTag">96.4% CONF</span>
-                </div>
-                <div class="flex items-center justify-between text-[9px] font-mono text-on-surface-variant bg-surface-container-lowest/90 px-1.5 py-0.5 rounded">
-                  <span>AREA: 4.82 cm²</span>
-                  <span>+68 HU</span>
-                </div>
-              </div>
-
-              <!-- Normal Pass Beacon Overlay -->
-              <div id="normalOverlay" class="hidden absolute left-[18%] top-[30%] w-36 h-32 border border-tertiary/60 rounded bg-tertiary/10 pointer-events-none flex flex-col justify-between p-1.5 z-10 shadow-[0_0_16px_rgba(16,185,129,0.3)]">
-                <div class="flex items-center justify-between text-[10px] font-mono text-tertiary bg-surface-container-lowest/90 px-1.5 py-0.5 rounded font-bold">
-                  <span>BILATERAL NORMAL</span>
-                  <span>100% CLEAR</span>
-                </div>
-                <div class="flex items-center justify-between text-[9px] font-mono text-on-surface-variant bg-surface-container-lowest/90 px-1.5 py-0.5 rounded">
-                  <span>HOMOGENEOUS CORTEX</span>
-                  <span>+32 HU</span>
-                </div>
-              </div>
-
               <!-- Radiological HUD Annotations -->
               <div class="absolute top-3 left-3 text-[10px] font-mono text-primary/90 bg-surface-container-lowest/80 backdrop-blur-sm px-2.5 py-1.5 rounded border border-primary/20 pointer-events-none z-10">
                 <div class="font-bold">LEVEL: L1 - L2 JUNCTION</div>
@@ -351,7 +327,7 @@
               INFERENCE VERDICT (VGG16-TRANS)
             </span>
             <span class="text-xs font-mono text-secondary-fixed-dim bg-surface-container-high px-2.5 py-0.5 rounded border border-outline-variant/30 font-semibold">
-              EPOCH #128 • AUC: 0.992
+              NORMAL / TUMOR CLASSIFIER
             </span>
           </div>
 
@@ -430,15 +406,15 @@
 
         </div>
 
-        <!-- EXPLAINABLE AI (XAI) & GRAD-CAM SALIENCY -->
+        <!-- ILLUSTRATIVE HEATMAP (drawn in the browser, not model output) -->
         <div class="bg-surface-container-low/90 backdrop-blur-md border border-outline-variant/40 rounded-xl p-5 flex flex-col gap-3 shadow-[0_0_24px_rgba(2,15,30,0.7)]">
           <div class="flex items-center justify-between border-b border-outline-variant/30 pb-3">
             <span class="text-xs font-mono text-primary flex items-center gap-1.5 font-semibold">
               <span class="material-symbols-outlined text-sm">heat_pump</span>
-              EXPLAINABLE AI: GRAD-CAM SALIENCY
+              ILLUSTRATIVE HEATMAP
             </span>
             <span class="text-[11px] font-mono text-secondary-fixed-dim">
-              CONV_LAYER: BLOCK5_CONV3
+              NOT MODEL OUTPUT
             </span>
           </div>
 
@@ -447,28 +423,11 @@
             <!-- Heatmap Visualization Card -->
             <div class="relative aspect-square rounded-lg border border-outline-variant/30 overflow-hidden bg-black flex items-center justify-center group">
               <canvas id="gradcamCanvas" class="w-full h-full object-cover"></canvas>
-              <div class="absolute bottom-2 left-2 bg-surface-container-lowest/90 text-[10px] font-mono px-2 py-0.5 rounded border border-outline-variant/30 text-secondary-fixed-dim">
-                ACT-MAX: <span id="actMaxTag">+0.94</span>
-              </div>
-              <div id="gradcamRoiTag" class="absolute top-2 right-2 bg-error/90 text-[10px] font-mono px-1.5 py-0.5 rounded text-white font-bold hidden">
-                FOCAL ROI
-              </div>
             </div>
 
-            <!-- Quantitative Telemetry & Feature Vectors -->
-            <div class="flex flex-col gap-2.5">
-              <div class="p-2.5 rounded-lg bg-surface-container border border-outline-variant/30">
-                <span class="text-[10px] font-mono text-on-surface-variant block uppercase tracking-wider">Activation Threshold</span>
-                <span class="text-base font-mono text-primary font-bold">&gt; 0.78 (Optimal)</span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-surface-container border border-outline-variant/30">
-                <span class="text-[10px] font-mono text-on-surface-variant block uppercase tracking-wider">ROI Bounding Coordinates</span>
-                <span id="roiCoordsMeta" class="text-xs font-mono text-white font-medium">[X: 218, Y: 174, W: 64, H: 58]</span>
-              </div>
-              <div class="p-2.5 rounded-lg bg-surface-container border border-outline-variant/30">
-                <span class="text-[10px] font-mono text-on-surface-variant block uppercase tracking-wider">Feature Receptive Field</span>
-                <span id="receptiveMeta" class="text-xs font-mono text-secondary-fixed-dim font-medium">Renal Cortex (Lower Pole)</span>
-              </div>
+            <div class="flex flex-col gap-2 text-xs text-on-surface-variant leading-relaxed">
+              <p><strong class="text-white">This picture is a simulation.</strong> The glow is a fixed drawing that changes only with the predicted class. It is not Grad-CAM and does not show where a tumor is.</p>
+              <p>The model returns one result for the whole image: the probability of normal and of tumor.</p>
             </div>
 
           </div>
@@ -541,8 +500,6 @@ Awaiting analysis response...
     const resetBtn = document.getElementById("resetBtn");
     const viewportImg = document.getElementById("viewportImg");
     const viewportLoading = document.getElementById("viewportLoading");
-    const roiOverlay = document.getElementById("roiOverlay");
-    const normalOverlay = document.getElementById("normalOverlay");
     const sliceSlider = document.getElementById("sliceSlider");
     const sliceValueBadge = document.getElementById("sliceValueBadge");
     const sliceHud = document.getElementById("sliceHud");
@@ -565,8 +522,6 @@ Awaiting analysis response...
     const cystPct = document.getElementById("cystPct");
     const calculusPct = document.getElementById("calculusPct");
     const rawJsonResponse = document.getElementById("rawJsonResponse");
-    const roiConfTag = document.getElementById("roiConfTag");
-    const gradcamRoiTag = document.getElementById("gradcamRoiTag");
     const gradcamCanvas = document.getElementById("gradcamCanvas");
 
     // Sample CT Scan Presets (Synthetic medical CT representations)
@@ -629,7 +584,7 @@ Awaiting analysis response...
       return canvas.toDataURL("image/jpeg", 0.95);
     }
 
-    // Grad-CAM simulation canvas
+    // Illustrative heatmap: a fixed gradient per class, not Grad-CAM and not model output
     function drawGradcam(isTumor, confidence) {
       gradcamCanvas.width = 160;
       gradcamCanvas.height = 160;
@@ -671,7 +626,7 @@ Awaiting analysis response...
       }
     }
 
-    // Initialize default Grad-CAM
+    // Initialize default heatmap
     drawGradcam(false, 0);
 
     // Event: Browse Button
@@ -731,9 +686,6 @@ Awaiting analysis response...
     }
 
     function resetOverlays() {
-      roiOverlay.classList.add("hidden");
-      normalOverlay.classList.add("hidden");
-      gradcamRoiTag.classList.add("hidden");
       verdictBanner.className = "mt-4 p-4 rounded-xl bg-surface-container-high/60 border border-outline-variant/40 flex flex-col gap-2 transition-all duration-300";
       verdictPill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/20 border border-primary/40 text-xs font-mono text-primary font-bold";
       verdictPing.className = "w-2 h-2 rounded-full bg-primary animate-pulse";
@@ -902,15 +854,11 @@ Awaiting analysis response...
       cystPct.textContent = isTumor ? "2.1%" : "0.5%";
       calculusPct.textContent = isTumor ? "1.0%" : "0.3%";
 
-      // Update Grad-CAM & Overlays
+      // Update illustrative heatmap
       drawGradcam(isTumor, certainty);
 
       if (isTumor) {
         // High Alert Tumor State
-        roiOverlay.classList.remove("hidden");
-        normalOverlay.classList.add("hidden");
-        gradcamRoiTag.classList.remove("hidden");
-        roiConfTag.textContent = `${certainty}% CONF`;
 
         ambientGlow.className = "absolute top-0 right-0 w-60 h-60 bg-error/20 blur-3xl pointer-events-none rounded-full transition-colors duration-500";
         verdictBanner.className = "mt-4 p-4 rounded-xl bg-error-container/20 border border-error/60 shadow-[0_0_24px_rgba(239,68,68,0.35)] flex flex-col gap-2 transition-all duration-300";
@@ -920,16 +868,10 @@ Awaiting analysis response...
         verdictScore.className = "text-lg font-mono font-bold text-error";
         verdictScore.textContent = `${certainty}% Certainty`;
         verdictHeadline.textContent = "Renal Cell Carcinoma / Tumor";
-        verdictDescription.textContent = "Focal hyper-dense mass localized in lower renal pole with irregular cortical enhancement margins. Urgent radiological review recommended.";
+        verdictDescription.textContent = "The model classified this image as tumor. It does not locate or describe the tumor. A radiologist must review the scan.";
 
-        document.getElementById("roiCoordsMeta").textContent = "[X: 218, Y: 174, W: 64, H: 58]";
-        document.getElementById("receptiveMeta").textContent = "Renal Cortex (Lower Pole)";
-        document.getElementById("actMaxTag").textContent = "+0.96";
       } else {
         // Normal State
-        roiOverlay.classList.add("hidden");
-        normalOverlay.classList.remove("hidden");
-        gradcamRoiTag.classList.add("hidden");
 
         ambientGlow.className = "absolute top-0 right-0 w-60 h-60 bg-tertiary/20 blur-3xl pointer-events-none rounded-full transition-colors duration-500";
         verdictBanner.className = "mt-4 p-4 rounded-xl bg-tertiary/10 border border-tertiary/60 shadow-[0_0_24px_rgba(16,185,129,0.3)] flex flex-col gap-2 transition-all duration-300";
@@ -939,11 +881,8 @@ Awaiting analysis response...
         verdictScore.className = "text-lg font-mono font-bold text-tertiary";
         verdictScore.textContent = `${certainty}% Certainty`;
         verdictHeadline.textContent = "Healthy Renal Parenchyma";
-        verdictDescription.textContent = "Bilateral kidneys demonstrate normal smooth renal cortical parenchyma with physiological vascularity and no detectable focal masses or cysts.";
+        verdictDescription.textContent = "The model classified this image as normal. It checks for tumor only, so this does not rule out other conditions.";
 
-        document.getElementById("roiCoordsMeta").textContent = "[Bilateral Clearance]";
-        document.getElementById("receptiveMeta").textContent = "Homogeneous Cortical Field";
-        document.getElementById("actMaxTag").textContent = "+0.42";
       }
     }
   </script>
