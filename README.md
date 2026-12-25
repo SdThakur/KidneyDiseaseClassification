@@ -16,12 +16,12 @@ A research prototype demonstrating end-to-end deep learning for classifying abdo
 ## 🌟 Key Features
 
 - **Transfer Learning Backbone**: Fine-tuned VGG16 architecture pre-trained on ImageNet, utilizing deep convolutional features with customized softmax classification heads.
-- **High Diagnostic Accuracy**: Evaluated on clinical abdominal CT scan datasets achieving **96.8% validation accuracy** with categorical cross-entropy loss of **0.137**.
+- **High Diagnostic Accuracy**: The shipped model reached **96.8% validation accuracy** on held-out CT images (image-level split) with categorical cross-entropy loss of **0.137**.
 - **Multi-Scale Invariant Inference**: Integrated border-invariant multi-crop analysis that reliably handles both clinical DICOM slices and research paper/screenshot CT images.
 - **Clinical Neural Console**:
   - **Axial CT Viewport**: Radiological HUD annotations including vertebral levels (`L1-L2`), slice thickness, receptive fields, and window/level contrast toggles (`WW:400 WL:40`).
-  - **Dynamic Diagnostic Verdicts**: High-contrast alert banners indicating certainty scores, class breakdowns, and active lesion ROI bounding boxes.
-  - **Explainable AI (XAI)**: Grad-CAM saliency heatmaps detailing activation centroids over convolutional layers (`block5_conv3`).
+  - **Dynamic Diagnostic Verdicts**: High-contrast alert banners indicating certainty scores and the normal/tumor class breakdown.
+  - **Illustrative Heatmap**: A simulated graphic drawn in the browser. It is not Grad-CAM or model output; real Grad-CAM is not implemented yet.
   - **Instant Presets**: 1-click test presets for rapid clinical demonstrations.
 - **Reproducible MLOps Pipeline**: Orchestrated with **DVC** covering automated data ingestion, model preparation, training, and evaluation stages.
 
@@ -163,11 +163,20 @@ Performs deep learning inference on an uploaded base64-encoded CT scan slice.
 | **Training Epochs** | 5 | `train_proper.py` |
 | **Loss Function** | Categorical Cross-Entropy | |
 | **Dataset** | 465 images — 240 Normal / 225 Tumor | 2 of 4 Kaggle classes |
-| **Validation Accuracy** | **96.77%** | Image-level, 30% split, no patient grouping |
+| **Validation Accuracy** | **96.77%** | Image-level, 20% split with random augmentation (`train_proper.py`), no patient grouping |
 | **Validation Loss** | **0.1370** | |
 | **AUC** | **≥0.992** | Measured with sklearn; image-level split (see note) |
 | **CPU Inference (single pass)** | **~207ms mean** | Benchmarked over 30 runs |
 | **CPU Inference (4-crop ensemble)** | **~857ms mean** | Actual `prediction.py` path |
+
+> **Why `scores.json` says 100%:** Both scores describe the shipped `model/model.h5`; the validation images differ.
+>
+> | Source | Validation images | Accuracy | Loss |
+> | :--- | :--- | :--- | :--- |
+> | `train_proper.py` (headline score) | 20% split (93 images), randomly flipped, rotated and zoomed | 96.77% (90 of 93) | 0.1370 |
+> | `scores.json` | 30% split (139 images), unmodified | 100% | 0.0426 |
+>
+> The headline score varies from run to run because the image changes are random: six repeat runs gave 94.6% to 97.9%. The 30% split also includes 46 images the model was trained on, so 100% should not be quoted as the result. On the 93 unmodified held-out images alone, the model also classified all 93 correctly.
 
 > **Validation note:** The train/val split is image-level (no patient-level grouping). The model may have seen CT slices from the same patient in both train and validation. Scores reflect image-level performance; patient-level generalisation requires a proper GroupShuffleSplit evaluation.
 
